@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Straßen in Graz bewerten</title>
+  <link rel="stylesheet" href="lib/leaflet/leaflet.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header>
+    <h1>Wie komfortabel sind Straßen in Graz?</h1>
+    <p id="progress" aria-live="polite"></p>
+  </header>
+
+  <main>
+    <!-- Schritt 0: Einwilligung -->
+    <section id="step-consent">
+      <h2>Worum geht es?</h2>
+      <p>[Platzhalter: Kurzbeschreibung der Studie, Datenschutz, Freiwilligkeit, Kontakt.]</p>
+      <label><input type="checkbox" id="consent-check"> Ich habe die Informationen gelesen und stimme der Teilnahme zu.</label>
+      <label for="mobility">Wie bist du hauptsächlich unterwegs? (optional)</label>
+      <select id="mobility">
+        <option value="">keine Angabe</option>
+        <option value="manual">Manueller Rollstuhl</option>
+        <option value="electric">Elektrischer Rollstuhl</option>
+        <option value="other-aid">Anderes Hilfsmittel</option>
+        <option value="none">Kein Hilfsmittel</option>
+      </select>
+      <button id="btn-start" disabled>Starten</button>
+    </section>
+
+    <!-- Schritt 1: ausgewählte Straßen bewerten -->
+    <section id="step-rate" hidden>
+      <h2>Straße bewerten</h2>
+      <div id="rate-layout">
+        <div id="rate-map" class="map" role="img" aria-label="Karte mit der zu bewertenden Straße"></div>
+        <div>
+          <figure id="seg-figure" hidden>
+            <img id="seg-image" alt="Straßenansicht der zu bewertenden Straße">
+            <figcaption id="seg-credit"></figcaption>
+          </figure>
+          <p id="seg-name"></p>
+          <fieldset>
+            <legend>Kennst du diese Straße und besuchst du sie regelmäßig (mind. einmal im Jahr)?</legend>
+            <label><input type="radio" name="known" value="yes"> Ja</label>
+            <label><input type="radio" name="known" value="no"> Nein</label>
+          </fieldset>
+
+          <div id="rate-details" hidden>
+            <fieldset>
+              <legend>Wie komfortabel und zugänglich ist diese Straße für dich?</legend>
+              <div class="scale">
+                <label><input type="radio" name="rating" value="1"><span>1</span></label>
+                <label><input type="radio" name="rating" value="2"><span>2</span></label>
+                <label><input type="radio" name="rating" value="3"><span>3</span></label>
+                <label><input type="radio" name="rating" value="4"><span>4</span></label>
+              </div>
+              <div class="scale-ends">
+                <span>sehr unkomfortabel</span>
+                <span>sehr komfortabel</span>
+              </div>
+            </fieldset>
+            <fieldset class="reasons">
+              <legend>Was hat die Bewertung beeinflusst?</legend>
+            </fieldset>
+            <label for="rate-comment">Anmerkung (optional)</label>
+            <textarea id="rate-comment" rows="3"></textarea>
+          </div>
+
+          <button id="btn-next">Weiter</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Schritt 2: freies Mapping -->
+        <!-- Schritt 2: freies Mapping -->
+    <section id="step-map" hidden>
+      <div class="map-toolbar">
+        <p>Tippe auf die Karte, um einen Punkt zu setzen. Alternativ: Karte mit den Pfeiltasten verschieben und „Punkt in Kartenmitte setzen“ wählen.</p>
+        <form id="search-form" role="search">
+        <label for="search-input">Adresse suchen</label>
+        <input id="search-input" type="search" placeholder="z. B. Herrengasse 1">
+        <button type="submit">Suchen</button>
+        </form>
+        <ul id="search-results" aria-live="polite"></ul>
+        <div id="search-confirm" hidden>
+          <p id="search-confirm-text" aria-live="polite"></p>
+          <button type="button" id="search-yes">Ja, Pin hier setzen</button>
+          <button type="button" id="search-no">Nein, selbst auf der Karte auswählen</button>
+        </div>
+        <button id="btn-center-pin" type="button">Punkt in Kartenmitte setzen</button>
+        <button id="btn-finish" type="button">Fertig</button>
+        <span id="pin-count" aria-live="polite"></span>
+      </div>
+
+      <div id="free-map" class="map" role="application" aria-label="Karte zum Setzen von Punkten"></div>
+
+      <dialog id="pin-dialog" aria-labelledby="pin-title">
+        <form id="pin-form">
+          <h3 id="pin-title">Neuer Punkt</h3>
+          <label for="pin-text">Was möchtest du zu diesem Ort sagen?</label>
+          <textarea id="pin-text" rows="3"></textarea>
+          <fieldset>
+            <legend>Wie komfortabel und zugänglich ist diese Straße für dich?</legend>
+            <div class="scale">
+              <label><input type="radio" name="pin-rating" value="1"><span>1</span></label>
+              <label><input type="radio" name="pin-rating" value="2"><span>2</span></label>
+              <label><input type="radio" name="pin-rating" value="3"><span>3</span></label>
+              <label><input type="radio" name="pin-rating" value="4"><span>4</span></label>
+            </div>
+            <div class="scale-ends">
+              <span>sehr unkomfortabel</span>
+              <span>sehr komfortabel</span>
+            </div>
+          </fieldset>
+          <fieldset class="reasons"><legend>Warum?</legend></fieldset>
+          <button type="submit">Punkt speichern</button>
+          <button type="button" id="pin-cancel">Abbrechen</button>
+        </form>
+      </dialog>
+    </section>
+
+
+
+
+    <section id="step-done" hidden>
+      <h2>Danke für deine Teilnahme!</h2>
+      <p>Deine Antworten wurden gespeichert.</p>
+    </section>
+  </main>
+
+  <footer>
+    <p>Straßenbilder: Mapillary-Mitwirkende (CC BY-SA 4.0). Karte: basemap.at / OpenStreetMap-Mitwirkende.</p>
+  </footer>
+
+  <script src="lib/leaflet/leaflet.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

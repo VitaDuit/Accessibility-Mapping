@@ -1,0 +1,243 @@
+const $ = (id) => document.getElementById(id);
+const state = {
+  participantId: crypto.randomUUID(),   // zufällige ID, keine personenbezogenen Daten
+  mobility: "", segments: [], index: 0, pins: 0, pendingLatLng: null
+};
+
+// ---------- Hilfsfunktionen ----------
+function makeMap(el) {
+  const map = L.map(el).setView(CONFIG.center, CONFIG.zoom);
+  L.tileLayer(CONFIG.tiles, { attribution: CONFIG.attribution, maxZoom: 19 }).addTo(map);
+  return map;
+}
+function show(id) {
+  ["step-consent", "step-rate", "step-map", "step-done"].forEach(s => $(s).hidden = s !== id);
+}
+function fillReasons(container) {
+  CONFIG.reasons.forEach(([key, label]) => {
+    const l = document.createElement("label");
+    l.innerHTML = `<input type="checkbox" value="${key}"> ${label}`;
+    container.appendChild(l);
+  });
+}
+function checkedValues(container) {
+  return [...container.querySelectorAll("input:checked")].map(i => i.value);
+}
+
+function shorten(text, max = 120) {
+  return text.length > max ? text.slice(0, max).trimEnd() + "…" : text;
+}
+
+function makePinPopup(rating, reasons, text) {
+  const labels = Object.fromEntries(CONFIG.reasons);   // Schlüssel -> angezeigter Text
+  const box = document.createElement("div");
+
+  const p1 = document.createElement("p");
+  p1.textContent = `Bewertung: ${rating} von 4`;
+  box.appendChild(p1);
+
+  if (reasons.length) {
+    const p2 = document.createElement("p");
+    p2.textContent = "Gründe: " + reasons.map(k => labels[k] || k).join(", ");
+    box.appendChild(p2);
+  }
+  if (text) {
+    const p3 = document.createElement("p");
+    p3.textContent = "Anmerkung: " + shorten(text);
+    box.appendChild(p3);
+  }
+  return box;
+}
+
+function shuffle(a) {
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+async function save(record) {
+  try { await Storage.saveRecord({ participant_id: state.participantId, mobility: state.mobility,
+        timestamp: new Date().toISOString(), ...record }); return true; }
+  catch (e) { alert("Speichern hat nicht geklappt. Bitte versuche es erneut."); console.error(e); return false; }
+}
+
+// ---------- Einwilligung ----------
+$("consent-check").addEventListener("change", e => $("btn-start").disabled = !e.target.checked);
+$("btn-start").addEventListener("click", async () => {
+  state.mobility = $("mobility").value;
+  const data = await (await fetch(CONFIG.segmentsUrl)).json();
+  state.segments = shuffle(data.features).slice(0, CONFIG.maxSegments);   // zufällige Reihenfolge
+  show("step-rate");
+  initRating();
+  showSegment();
+});
+
+// ---------- Schritt 1: Straßen bewerten ----------
+let rateMap, rateLayer;
+function initRating() {
+  rateMap = makeMap("rate-map");
+  fillReasons(document.querySelector("#step-rate .reasons"));
+}
+document.querySelectorAll("input[name=known]").forEach(r =>
+  r.addEventListener("change", () => {
+    const known = document.querySelector("input[name=known]:checked");
+    $("rate-details").hidden = !known || known.value === "no";
+  })
+);
+
+
+
+
+function showSegment() {
+  const f = state.segments[state.index];
+  $("progress").textContent = `Straße ${state.index + 1} von ${state.segments.length}`;
+  $("seg-name").textContent = f.properties.name || "";
+  if (rateLayer) rateLayer.remove();
+  rateLayer = L.geoJSON(f, { style: { color: "#d62828", weight: 6 } }).addTo(rateMap);
+  rateMap.fitBounds(rateLayer.getBounds(), { maxZoom: 18, padding: [30, 30] });
+
+  const img = f.properties.image;
+  $("seg-figure").hidden = !img;
+  if (img) { $("seg-image").src = img; $("seg-credit").textContent = f.properties.credit || ""; }
+
+  document.querySelectorAll("input[name=rating]").forEach(r => r.checked = false);
+  document.querySelectorAll("#step-rate .reasons input").forEach(c => c.checked = false);
+  document.querySelectorAll("input[name=known]").forEach(r => r.checked = false);
+  $("rate-details").hidden = true;
+  $("rate-comment").value = "";
+  $("btn-next").textContent = state.index === state.segments.length - 1 ? "Weiter zur Karte" : "Weiter";
+}
+$("btn-next").addEventListener("click", async () => {
+  const known = document.querySelector("input[name=known]:checked");
+  if (!known) { alert("Bitte beantworte zuerst, ob du die Straße kennst."); return; }
+  const f = state.segments[state.index];
+  let record;
+
+  if (known.value === "no") {
+    record = { type: "segment_rating", segment_id: f.properties.id, known: false, order: state.index };
+  } else {
+    const rating = document.querySelector("input[name=rating]:checked");
+    if (!rating) { alert("Bitte wähle eine Bewertung von 1 bis 4."); return; }
+    record = {
+      type: "segment_rating", segment_id: f.properties.id, known: true,
+      rating: Number(rating.value),
+      reasons: checkedValues(document.querySelector("#step-rate .reasons")),
+      comment: $("rate-comment").value.trim(), order: state.index
+    };
+  }
+
+  const ok = await save(record);
+  if (!ok) return;
+  state.index++;
+  if (state.index < state.segments.length) showSegment();
+  else { show("step-map"); initFreeMap(); }
+});
+
+
+// ---------- Schritt 2: freies Mapping ----------
+let freeMap, tempMarker;
+function initFreeMap() {
+  $("progress").textContent = "";
+  freeMap = makeMap("free-map");
+  fillReasons(document.querySelector("#pin-form .reasons"));
+  freeMap.on("click", e => { clearSearchPreview(); openPinForm(e.latlng); });
+}
+function openPinForm(latlng) {
+  state.pendingLatLng = latlng;
+  if (tempMarker) tempMarker.remove();
+  tempMarker = L.marker(latlng).addTo(freeMap);
+  $("pin-dialog").showModal();
+}
+$("btn-center-pin").addEventListener("click", () => openPinForm(freeMap.getCenter()));
+
+// ---------- Adresssuche ----------
+async function searchAddress(query) {
+  const params = new URLSearchParams({
+    q: query, format: "jsonv2", limit: 5, countrycodes: "at",
+    viewbox: CONFIG.searchViewbox, bounded: 1, "accept-language": "de"
+  });
+  const res = await fetch("https://nominatim.openstreetmap.org/search?" + params);
+  if (!res.ok) throw new Error("Suche fehlgeschlagen: " + res.status);
+  return res.json();
+}
+
+let searchMarker = null, searchLatLng = null;
+
+function clearSearchPreview() {
+  if (searchMarker) { searchMarker.remove(); searchMarker = null; }
+  searchLatLng = null;
+  $("search-confirm").hidden = true;
+}
+
+$("search-yes").addEventListener("click", () => {
+  const latlng = searchLatLng;
+  clearSearchPreview();
+  openPinForm(latlng);
+});
+$("search-no").addEventListener("click", clearSearchPreview);
+
+
+$("search-form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const query = $("search-input").value.trim();
+  const list = $("search-results");
+  if (!query) return;
+  list.textContent = "Suche läuft …";
+  try {
+    const results = await searchAddress(query);
+    list.textContent = "";
+    if (results.length === 0) { list.textContent = "Keine Treffer. Versuche eine andere Schreibweise."; return; }
+    results.forEach(r => {
+      const li = document.createElement("li");
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.textContent = r.display_name;       // textContent statt innerHTML: kein Einschleusen von Code
+      btn.addEventListener("click", () => {
+        clearSearchPreview();
+        searchLatLng = L.latLng(Number(r.lat), Number(r.lon));
+        list.textContent = "";
+        freeMap.setView(searchLatLng, 18);
+        searchMarker = L.marker(searchLatLng).addTo(freeMap);
+        $("search-confirm-text").textContent = `Möchtest du einen Pin an diese Adresse setzen? ${r.display_name}`;
+        $("search-confirm").hidden = false;
+        $("search-yes").focus();
+      });
+      li.appendChild(btn);
+      list.appendChild(li);
+    });
+  } catch (err) {
+    console.error(err);
+    list.textContent = "Die Suche hat nicht geklappt. Du kannst den Punkt auch direkt auf der Karte setzen.";
+  }
+});
+
+
+$("pin-cancel").addEventListener("click", () => $("pin-dialog").close());
+
+// Wird bei Abbrechen, Escape und nach dem Speichern ausgelöst
+$("pin-dialog").addEventListener("close", () => {
+  if (tempMarker) { tempMarker.remove(); tempMarker = null; }
+});
+
+$("pin-form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const pinRating = document.querySelector("input[name=pin-rating]:checked");
+  if (!pinRating) { alert("Bitte wähle eine Bewertung von 1 bis 4."); return; }
+
+  const reasons = checkedValues(document.querySelector("#pin-form .reasons"));
+  const text = $("pin-text").value.trim();
+
+  const ok = await save({
+    type: "pin", lat: state.pendingLatLng.lat, lng: state.pendingLatLng.lng,
+    rating: Number(pinRating.value), reasons, text
+  });
+  if (!ok) return;
+
+  tempMarker.bindPopup(makePinPopup(pinRating.value, reasons, text), { maxWidth: 280 });
+  tempMarker = null;                 // VOR close(), damit der Marker bleibt
+  state.pins++;
+  $("pin-count").textContent = `${state.pins} Punkt(e) gespeichert.`;
+  $("pin-form").reset();
+  $("pin-dialog").close();
+});
+
+
+$("btn-finish").addEventListener("click", () => show("step-done"));
