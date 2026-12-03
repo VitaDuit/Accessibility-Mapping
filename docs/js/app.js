@@ -14,11 +14,25 @@ function show(id) {
   ["step-consent", "step-rate", "step-map", "step-done"].forEach(s => $(s).hidden = s !== id);
 }
 function fillReasons(container) {
-  CONFIG.reasons.forEach(([key, label]) => {
+  const wrap = document.createElement("div");
+  wrap.className = "chips";
+  CONFIG.reasons.forEach(([key, label, icon]) => {
     const l = document.createElement("label");
-    l.innerHTML = `<input type="checkbox" value="${key}"> ${label}`;
-    container.appendChild(l);
+    l.className = "chip";
+    const input = document.createElement("input");
+    input.type = "checkbox"; input.value = key;
+    const span = document.createElement("span");
+    if (icon) {
+      const i = document.createElement("i");
+      i.setAttribute("aria-hidden", "true");
+      i.textContent = icon;
+      span.appendChild(i);
+    }
+    span.appendChild(document.createTextNode(label));
+    l.append(input, span);
+    wrap.appendChild(l);
   });
+  container.appendChild(wrap);
 }
 function checkedValues(container) {
   return [...container.querySelectorAll("input:checked")].map(i => i.value);
@@ -48,6 +62,15 @@ function makePinPopup(rating, reasons, text) {
   }
   return box;
 }
+
+const pinIcon = L.divIcon({
+  className: "pin-icon",
+  html: `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="42" viewBox="0 0 32 42" aria-hidden="true">
+    <path d="M16 1C7.7 1 1 7.7 1 16c0 11 15 25 15 25s15-14 15-25C31 7.7 24.3 1 16 1z"
+      style="fill:var(--accent);stroke:#fff;stroke-width:2"/>
+    <circle cx="16" cy="16" r="6" style="fill:var(--highlight)"/></svg>`,
+  iconSize: [32, 42], iconAnchor: [16, 42], popupAnchor: [0, -38]
+});
 
 function shuffle(a) {
   for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
@@ -91,7 +114,7 @@ function showSegment() {
   $("progress").textContent = `Straße ${state.index + 1} von ${state.segments.length}`;
   $("seg-name").textContent = f.properties.name || "";
   if (rateLayer) rateLayer.remove();
-  rateLayer = L.geoJSON(f, { style: { color: "#d62828", weight: 6 } }).addTo(rateMap);
+  rateLayer = L.geoJSON(f, { style: { color: "#3E008A", weight: 6 } }).addTo(rateMap);
   rateMap.fitBounds(rateLayer.getBounds(), { maxZoom: 18, padding: [30, 30] });
 
   const img = f.properties.image;
@@ -143,7 +166,7 @@ function initFreeMap() {
 function openPinForm(latlng) {
   state.pendingLatLng = latlng;
   if (tempMarker) tempMarker.remove();
-  tempMarker = L.marker(latlng).addTo(freeMap);
+  tempMarker = L.marker(latlng, { icon: pinIcon }).addTo(freeMap);
   $("pin-dialog").showModal();
 }
 $("btn-center-pin").addEventListener("click", () => openPinForm(freeMap.getCenter()));
@@ -195,7 +218,7 @@ $("search-form").addEventListener("submit", async e => {
         searchLatLng = L.latLng(Number(r.lat), Number(r.lon));
         list.textContent = "";
         freeMap.setView(searchLatLng, 18);
-        searchMarker = L.marker(searchLatLng).addTo(freeMap);
+        searchMarker = L.marker(searchLatLng, { icon: pinIcon }).addTo(freeMap);
         $("search-confirm-text").textContent = `Möchtest du einen Pin an diese Adresse setzen? ${r.display_name}`;
         $("search-confirm").hidden = false;
         $("search-yes").focus();
