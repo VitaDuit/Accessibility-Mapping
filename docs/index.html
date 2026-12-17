@@ -9,17 +9,21 @@
 </head>
 <body>
   <header>
-    <h1>Wie komfortabel sind Straßen in Graz?</h1>
+    <h1>Wie komfortabel und zugänglich sind Straßen in Graz?</h1>
     <p id="progress" aria-live="polite"></p>
   </header>
 
   <main>
     <!-- Schritt 0: Einwilligung -->
     <section id="step-consent">
+      <h2>Danke, dass Sie einen wichtigen Beitrag zur Forschung leisten!</h2> 
       <h2>Worum geht es?</h2>
-      <p>[Platzhalter: Kurzbeschreibung der Studie, Datenschutz, Freiwilligkeit, Kontakt.]</p>
+      <p>Wir möchten herausfinden, wie komfortabel zugänglich Graz für Menschen mit Mobilitätseinschränkungen ist. 
+        Dafür brauchen wir Ihre Hilfe! Die Studie besteht aus drei Teilen: im ersten Teil fragen wir nach Ihrer Einschätzung zu bekannten Straßen in Graz.
+        Im zweiten Teil können Sie selbst Punkte auf der Karte setzen, an Orten, wo Sie etwas stören oder die Sie positiv wahrnehmen. 
+        Im dritten Teil bitten wir Sie, Street-View-Bilder paarweise hinsichtlich Zugänglichkeit zu vergleichen.[Platzhalter: Kurzbeschreibung der Studie, Datenschutz, Freiwilligkeit, Kontakt.]</p>
       <label><input type="checkbox" id="consent-check"> Ich habe die Informationen gelesen und stimme der Teilnahme zu.</label>
-      <label for="mobility">Wie bist du hauptsächlich unterwegs? (optional)</label>
+      <label for="mobility">Nutzen Sie Hilfsmittel und wenn ja, welche?</label>
       <select id="mobility">
         <option value="">keine Angabe</option>
         <option value="manual">Manueller Rollstuhl</option>
@@ -32,7 +36,8 @@
 
     <!-- Schritt 1: ausgewählte Straßen bewerten -->
     <section id="step-rate" hidden>
-      <h2>Straße bewerten</h2>
+      <h2>Teil 1: Straßen bewerten.</h2>
+      <p>Wenn Sie die Straße kennen, bewerten Sie sie bitte hinsichtlich ihrer Zugänglichkeit.</p>
       <div id="rate-layout">
         <div id="rate-map" class="map" role="img" aria-label="Karte mit der zu bewertenden Straße"></div>
         <div>
@@ -42,19 +47,20 @@
           </figure>
           <p id="seg-name"></p>
           <fieldset>
-            <legend>Kennst du diese Straße und besuchst du sie regelmäßig (mind. einmal im Jahr)?</legend>
+            <legend>Kennen Sie diese Straße und besuchen Sie sie regelmäßig (mind. einmal im Jahr)?</legend>
             <label><input type="radio" name="known" value="yes"> Ja</label>
             <label><input type="radio" name="known" value="no"> Nein</label>
           </fieldset>
 
           <div id="rate-details" hidden>
             <fieldset>
-              <legend>Wie komfortabel und zugänglich ist diese Straße für dich?</legend>
+              <legend>Wie komfortabel und zugänglich ist diese Straße für Sie?</legend>
               <div class="scale">
                 <label><input type="radio" name="rating" value="1"><span>1</span></label>
                 <label><input type="radio" name="rating" value="2"><span>2</span></label>
                 <label><input type="radio" name="rating" value="3"><span>3</span></label>
                 <label><input type="radio" name="rating" value="4"><span>4</span></label>
+                <label><input type="radio" name="rating" value="5"><span>5</span></label>
               </div>
               <div class="scale-ends">
                 <span>sehr unkomfortabel</span>
@@ -64,7 +70,7 @@
             <fieldset class="reasons">
               <legend>Was hat die Bewertung beeinflusst?</legend>
             </fieldset>
-            <label for="rate-comment">Was möchtest du zu diesem Ort sagen?</label>
+            <label for="rate-comment">Was möchten Sie zu diesem Ort sagen?</label>
             <textarea id="rate-comment" rows="3"></textarea>
           </div>
 
@@ -74,10 +80,11 @@
     </section>
 
     <!-- Schritt 2: freies Mapping -->
-        <!-- Schritt 2: freies Mapping -->
     <section id="step-map" hidden>
       <div class="map-toolbar">
-        <p>Tippe auf die Karte, um einen Punkt zu setzen. Alternativ: Karte mit den Pfeiltasten verschieben und „Punkt in Kartenmitte setzen“ wählen.</p>
+        <h2>Teil 2: Freies Kartieren.</h2>
+        <p>Hier können zum Beispiel Orte kartiert werden, die für Sie besonders gut zugänglich sind, und Orte, bei denen Sie Barrieren begegnen. Orte, die Sie gerne verbessern würden, Orte, die Sie nerven und Orte, die Sie gut gelungen finden.</p>
+        <p>Tippen Sie auf die Karte, um einen Punkt zu setzen. Alternativ: Karte mit den Pfeiltasten verschieben und „Punkt in Kartenmitte setzen“ wählen.</p>
         <form id="search-form" role="search">
         <label for="search-input">Adresse suchen</label>
         <input id="search-input" type="search" placeholder="z. B. Herrengasse 1">
@@ -99,15 +106,16 @@
       <dialog id="pin-dialog" aria-labelledby="pin-title">
         <form id="pin-form">
           <h3 id="pin-title">Neuer Punkt</h3>
-          <label for="pin-text">Was möchtest du zu diesem Ort sagen?</label>
+          <label for="pin-text">Was möchten Sie zu diesem Ort sagen?</label>
           <textarea id="pin-text" rows="3"></textarea>
           <fieldset>
-            <legend>Wie komfortabel und zugänglich ist diese Straße für dich?</legend>
+            <legend>Wie komfortabel und zugänglich ist diese Straße für Sie?</legend>
             <div class="scale">
               <label><input type="radio" name="pin-rating" value="1"><span>1</span></label>
               <label><input type="radio" name="pin-rating" value="2"><span>2</span></label>
               <label><input type="radio" name="pin-rating" value="3"><span>3</span></label>
               <label><input type="radio" name="pin-rating" value="4"><span>4</span></label>
+              <label><input type="radio" name="pin-rating" value="5"><span>5</span></label>
             </div>
             <div class="scale-ends">
               <span>sehr unkomfortabel</span>
@@ -121,12 +129,39 @@
       </dialog>
     </section>
 
+      <!-- Schritt 3: Bildpaare vergleichen -->
+    <section id="step-compare" hidden>
+      <h2>Teil 3: Bilder vergleichen</h2>
+      <p>Welches dieser Street-View-Bilder zeigt eine für Sie besser zugängliche Straße?</p>
+      <div id="compare-images">
+        <figure>
+          <p class="img-label">Bild 1</p>
+          <img id="img-1" alt="Bild 1: Straßenansicht">
+          <figcaption id="credit-1"></figcaption>
+        </figure>
+        <figure>
+          <p class="img-label">Bild 2</p>
+          <img id="img-2" alt="Bild 2: Straßenansicht">
+          <figcaption id="credit-2"></figcaption>
+        </figure>
+      </div>
 
+      <fieldset id="compare-choices">
+        <legend>Ihre Auswahl</legend>
+        <div class="choices">
+          <label class="chip"><input type="radio" name="compare-choice" value="first"><span>Bild 1</span></label>
+          <label class="chip"><input type="radio" name="compare-choice" value="equal"><span>Gleich</span></label>
+          <label class="chip"><input type="radio" name="compare-choice" value="second"><span>Bild 2</span></label>
+        </div>
+      </fieldset>
+
+      <button type="button" id="btn-compare-next">Weiter</button>
+    </section>
 
 
     <section id="step-done" hidden>
-      <h2>Danke für deine Teilnahme!</h2>
-      <p>Deine Antworten wurden gespeichert.</p>
+      <h2>Danke für Ihre Teilnahme!</h2>
+      <p> Ihre Antworten wurden gespeichert.</p>
     </section>
   </main>
 

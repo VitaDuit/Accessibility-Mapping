@@ -1,0 +1,7 @@
+{
+  "pairs": [
+    { "id": "pair_001",
+      "left":  { "id": "img_a1", "image": "img/DonBosco.jpeg", "credit": "Mapillary-Mitwirkende, CC BY-SA 4.0" },
+      "right": { "id": "img_b1", "image": "img/Stadtpark.jpeg", "credit": "Mapillary-Mitwirkende, CC BY-SA 4.0" } }
+  ]
+}

@@ -11,7 +11,7 @@ function makeMap(el) {
   return map;
 }
 function show(id) {
-  ["step-consent", "step-rate", "step-map", "step-done"].forEach(s => $(s).hidden = s !== id);
+  ["step-consent", "step-rate", "step-map", "step-compare", "step-done"].forEach(s => $(s).hidden = s !== id);
 }
 function fillReasons(container) {
   const wrap = document.createElement("div");
@@ -47,7 +47,7 @@ function makePinPopup(rating, reasons, text) {
   const box = document.createElement("div");
 
   const p1 = document.createElement("p");
-  p1.textContent = `Bewertung: ${rating} von 4`;
+  p1.textContent = `Bewertung: ${rating} von 5`;
   box.appendChild(p1);
 
   if (reasons.length) {
@@ -138,7 +138,7 @@ $("btn-next").addEventListener("click", async () => {
     record = { type: "segment_rating", segment_id: f.properties.id, known: false, order: state.index };
   } else {
     const rating = document.querySelector("input[name=rating]:checked");
-    if (!rating) { alert("Bitte wähle eine Bewertung von 1 bis 4."); return; }
+    if (!rating) { alert("Bitte wähle eine Bewertung von 1 bis 5."); return; }
     record = {
       type: "segment_rating", segment_id: f.properties.id, known: true,
       rating: Number(rating.value),
@@ -243,7 +243,7 @@ $("pin-dialog").addEventListener("close", () => {
 $("pin-form").addEventListener("submit", async e => {
   e.preventDefault();
   const pinRating = document.querySelector("input[name=pin-rating]:checked");
-  if (!pinRating) { alert("Bitte wähle eine Bewertung von 1 bis 4."); return; }
+  if (!pinRating) { alert("Bitte wähle eine Bewertung von 1 bis 5."); return; }
 
   const reasons = checkedValues(document.querySelector("#pin-form .reasons"));
   const text = $("pin-text").value.trim();
@@ -263,4 +263,77 @@ $("pin-form").addEventListener("submit", async e => {
 });
 
 
-$("btn-finish").addEventListener("click", () => show("step-done"));
+$("btn-finish").addEventListener("click", startCompare);
+
+
+
+
+// ---------- Schritt 3: Bildpaare vergleichen ----------
+const pairState = { pairs: [], index: 0, shown: null, shownAt: 0 };
+
+function setCompareEnabled(enabled) {
+  document.querySelectorAll("input[name=compare-choice]").forEach(r => r.disabled = !enabled);
+  $("btn-compare-next").disabled = !enabled;
+}
+
+function loadImg(el, src) {
+  return new Promise(resolve => { el.onload = el.onerror = resolve; el.src = src; });
+}
+
+async function startCompare() {
+  try {
+    const data = await (await fetch(CONFIG.pairsUrl, { cache: "no-store" })).json();
+    const base = shuffle(data.pairs);
+    let pairs = base.slice();
+    if (CONFIG.repeatPairsForTest && base.length > 0) {
+      while (pairs.length < CONFIG.maxPairs) pairs = pairs.concat(base);   // Testmodus
+    }
+    pairState.pairs = pairs.slice(0, CONFIG.maxPairs);
+  } catch (e) { console.error(e); alert("Die Bildpaare konnten nicht geladen werden."); return; }
+  if (pairState.pairs.length === 0) { show("step-done"); return; }
+  pairState.index = 0;
+  show("step-compare");
+  showPair();
+}
+
+async function showPair() {
+  const p = pairState.pairs[pairState.index];
+  setCompareEnabled(false);                           // erst bedienbar, wenn beide Bilder geladen sind
+  document.querySelectorAll("input[name=compare-choice]").forEach(r => r.checked = false);
+  $("progress").textContent = `Bildpaar ${pairState.index + 1} von ${pairState.pairs.length}`;
+  $("btn-compare-next").textContent = pairState.index === pairState.pairs.length - 1 ? "Abschließen" : "Weiter";
+
+  const swapped = Math.random() < 0.5;                // Seite zufällig tauschen
+  const first = swapped ? p.right : p.left;
+  const second = swapped ? p.left : p.right;
+  pairState.shown = { first, second };
+  $("credit-1").textContent = first.credit || "";
+  $("credit-2").textContent = second.credit || "";
+
+  await Promise.all([loadImg($("img-1"), first.image), loadImg($("img-2"), second.image)]);
+  pairState.shownAt = performance.now();
+  setCompareEnabled(true);
+}
+
+$("btn-compare-next").addEventListener("click", async () => {
+  const selected = document.querySelector("input[name=compare-choice]:checked");
+  if (!selected) { alert("Bitte wähle Bild 1, Bild 2 oder „Gleich“."); return; }
+
+  const choice = selected.value;                      // "first" | "second" | "equal"
+  const { first, second } = pairState.shown;
+  const p = pairState.pairs[pairState.index];
+  setCompareEnabled(false);                           // verhindert Doppelklicks
+
+  const ok = await save({
+    type: "pair_comparison", pair_id: p.id, order: pairState.index,
+    first_id: first.id, second_id: second.id,         // so wurde es angezeigt
+    choice,
+    winner_id: choice === "equal" ? null : (choice === "first" ? first.id : second.id),
+    duration_ms: Math.round(performance.now() - pairState.shownAt)
+  });
+  if (!ok) { setCompareEnabled(true); return; }
+
+  pairState.index++;
+  if (pairState.index < pairState.pairs.length) showPair();
+  else { $("progress").textContent = ""; show("step-done"); }
+});

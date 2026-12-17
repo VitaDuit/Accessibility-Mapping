@@ -15,5 +15,9 @@ const CONFIG = {
     ["slope", "Steigung"], ["width", "Gehwegbreite"], ["traffic", "Verkehrsaufkommen und Geschwindigkeit"], 
     ["people", "viel/wenig los"], ["greenery", "Begrünung/Schatten"], ["safety", "Sicherheitsgefühl"], 
     ["sensory", "Reize/Lärm"], ["construction", "Baustellen"], ["other", "Sonstiges"]
-  ]
+  ],
+  pairsUrl: "data/pairs.json",
+  maxPairs: 5,                          // wie viele Bildpaare pro Person
+  repeatPairsForTest: true,             // Testmodus: vorhandene Paare wiederholen, bis maxPairs erreicht ist
 };
+
