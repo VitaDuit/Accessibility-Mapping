@@ -5,13 +5,24 @@ const state = {
 };
 
 // ---------- Hilfsfunktionen ----------
+
+function scrollToTop() { window.scrollTo(0, 0); }
+
+
+function focusHeading(sectionId) {
+  const h = document.querySelector(`#${sectionId} h2`);
+  if (h) h.focus({ preventScroll: true });
+}
+
 function makeMap(el) {
   const map = L.map(el).setView(CONFIG.center, CONFIG.zoom);
   L.tileLayer(CONFIG.tiles, { attribution: CONFIG.attribution, maxZoom: 19 }).addTo(map);
   return map;
 }
 function show(id) {
+  scrollToTop();
   ["step-consent", "step-rate", "step-map", "step-compare", "step-done"].forEach(s => $(s).hidden = s !== id);
+  focusHeading(id);
 }
 function fillReasons(container) {
   const wrap = document.createElement("div");
@@ -82,6 +93,7 @@ async function save(record) {
   catch (e) { alert("Speichern hat nicht geklappt. Bitte versuche es erneut."); console.error(e); return false; }
 }
 
+
 // ---------- Einwilligung ----------
 $("consent-check").addEventListener("change", e => $("btn-start").disabled = !e.target.checked);
 $("btn-start").addEventListener("click", async () => {
@@ -110,6 +122,7 @@ document.querySelectorAll("input[name=known]").forEach(r =>
 
 
 function showSegment() {
+  scrollToTop();
   const f = state.segments[state.index];
   $("progress").textContent = `Straße ${state.index + 1} von ${state.segments.length}`;
   $("seg-name").textContent = f.properties.name || "";
@@ -124,9 +137,11 @@ function showSegment() {
   document.querySelectorAll("input[name=rating]").forEach(r => r.checked = false);
   document.querySelectorAll("#step-rate .reasons input").forEach(c => c.checked = false);
   document.querySelectorAll("input[name=known]").forEach(r => r.checked = false);
+  document.querySelector("#step-rate h2").textContent = `Teil 1: Straße ${state.index + 1} von ${state.segments.length} bewerten`;
   $("rate-details").hidden = true;
   $("rate-comment").value = "";
   $("btn-next").textContent = state.index === state.segments.length - 1 ? "Weiter zur Karte" : "Weiter";
+  focusHeading("step-rate");
 }
 $("btn-next").addEventListener("click", async () => {
   const known = document.querySelector("input[name=known]:checked");
@@ -159,7 +174,7 @@ $("btn-next").addEventListener("click", async () => {
 let freeMap, tempMarker;
 function initFreeMap() {
   $("progress").textContent = "";
-  freeMap = makeMap("free-map");
+  if (window.matchMedia("(max-width: 48rem)").matches) $("map-help").open = false;  freeMap = makeMap("free-map");
   fillReasons(document.querySelector("#pin-form .reasons"));
   freeMap.on("click", e => { clearSearchPreview(); openPinForm(e.latlng); });
 }
@@ -297,10 +312,11 @@ async function startCompare() {
 }
 
 async function showPair() {
+  scrollToTop();
   const p = pairState.pairs[pairState.index];
   setCompareEnabled(false);                           // erst bedienbar, wenn beide Bilder geladen sind
   document.querySelectorAll("input[name=compare-choice]").forEach(r => r.checked = false);
-  $("progress").textContent = `Bildpaar ${pairState.index + 1} von ${pairState.pairs.length}`;
+  document.querySelector("#step-compare h2").textContent = `Teil 3: Bildpaar ${pairState.index + 1} von ${pairState.pairs.length} vergleichen`;
   $("btn-compare-next").textContent = pairState.index === pairState.pairs.length - 1 ? "Abschließen" : "Weiter";
 
   const swapped = Math.random() < 0.5;                // Seite zufällig tauschen
@@ -313,6 +329,7 @@ async function showPair() {
   await Promise.all([loadImg($("img-1"), first.image), loadImg($("img-2"), second.image)]);
   pairState.shownAt = performance.now();
   setCompareEnabled(true);
+  focusHeading("step-compare");
 }
 
 $("btn-compare-next").addEventListener("click", async () => {

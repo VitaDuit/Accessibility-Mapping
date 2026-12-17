@@ -36,7 +36,7 @@
 
     <!-- Schritt 1: ausgewählte Straßen bewerten -->
     <section id="step-rate" hidden>
-      <h2>Teil 1: Straßen bewerten.</h2>
+      <h2 tabindex="-1">Teil 1: Straßen bewerten.</h2>
       <p>Wenn Sie die Straße kennen, bewerten Sie sie bitte hinsichtlich ihrer Zugänglichkeit.</p>
       <div id="rate-layout">
         <div id="rate-map" class="map" role="img" aria-label="Karte mit der zu bewertenden Straße"></div>
@@ -82,9 +82,12 @@
     <!-- Schritt 2: freies Mapping -->
     <section id="step-map" hidden>
       <div class="map-toolbar">
-        <h2>Teil 2: Freies Kartieren.</h2>
-        <p>Hier können zum Beispiel Orte kartiert werden, die für Sie besonders gut zugänglich sind, und Orte, bei denen Sie Barrieren begegnen. Orte, die Sie gerne verbessern würden, Orte, die Sie nerven und Orte, die Sie gut gelungen finden.</p>
-        <p>Tippen Sie auf die Karte, um einen Punkt zu setzen. Alternativ: Karte mit den Pfeiltasten verschieben und „Punkt in Kartenmitte setzen“ wählen.</p>
+        <h2 tabindex="-1">Teil 2: Freies Kartieren.</h2>
+        <details id="map-help" open>
+          <summary>Hinweise</summary>
+          <p>Hier können zum Beispiel Orte kartiert werden, die für Sie besonders gut zugänglich sind, und Orte, bei denen Sie Barrieren begegnen. Orte, die Sie gerne verbessern würden, Orte, die Sie nerven und Orte, die Sie gut gelungen finden.</p>
+          <p>Tippe auf die Karte, um einen Punkt zu setzen. Alternativ: Karte mit den Pfeiltasten verschieben und „Punkt in Kartenmitte setzen“ wählen.</p>
+        </details>
         <form id="search-form" role="search">
         <label for="search-input">Adresse suchen</label>
         <input id="search-input" type="search" placeholder="z. B. Herrengasse 1">
@@ -131,7 +134,7 @@
 
       <!-- Schritt 3: Bildpaare vergleichen -->
     <section id="step-compare" hidden>
-      <h2>Teil 3: Bilder vergleichen</h2>
+      <h2 tabindex="-1">Teil 3: Bilder vergleichen</h2>
       <p>Welches dieser Street-View-Bilder zeigt eine für Sie besser zugängliche Straße?</p>
       <div id="compare-images">
         <figure>
@@ -160,7 +163,7 @@
 
 
     <section id="step-done" hidden>
-      <h2>Danke für Ihre Teilnahme!</h2>
+      <h2 tabindex="-1">Danke für Ihre Teilnahme!</h2>
       <p> Ihre Antworten wurden gespeichert.</p>
     </section>
   </main>
